@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#df4f82">
+<title>Plan interactivo de Nueva York</title>
+<style>
+:root {
+  --pink:#df4f82; --pink2:#f8d8e4; --ink:#202027; --muted:#6b6570;
+  --paper:#fffaf7; --card:#ffffff; --line:#eadde2; --green:#207a54;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:linear-gradient(180deg,#fff7f4,#f8f5f2);color:var(--ink)}
+header{background:linear-gradient(135deg,#df4f82,#ef7aa4);color:white;padding:34px 18px 28px}
+.wrap{max-width:1180px;margin:auto}
+h1{margin:0 0 8px;font-family:Georgia,serif;font-size:clamp(2rem,5vw,4rem);letter-spacing:.02em}
+.subtitle{max-width:850px;line-height:1.55;margin:0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}
+.stat{background:rgba(255,255,255,.17);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:12px}
+.stat strong{display:block;font-size:1.4rem}
+main{padding:24px 18px 50px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 8px 30px rgba(50,20,30,.06);margin-bottom:18px}
+.controls{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:10px}
+input[type=search],select,textarea{width:100%;border:1px solid #d8ccd1;border-radius:10px;padding:10px;font:inherit;background:#fff}
+button{border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+.primary{background:var(--pink);color:white}
+.secondary{background:#f2e9ed;color:#4b3941}
+.danger{background:#fff0f0;color:#9b2929}
+.summary{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:.94rem}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.badge{display:inline-flex;align-items:center;border-radius:999px;padding:4px 9px;font-size:.78rem;font-weight:800}
+.incluido{background:#e5f5ec;color:#16643f}
+.faltante{background:#fff0d6;color:#855600}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:15px;transition:.2s}
+.card.visited{border-color:#7cc7a5;background:#f6fff9}
+.card-head{display:flex;gap:12px;align-items:flex-start}
+.check{width:21px;height:21px;accent-color:var(--pink);margin-top:3px}
+.card h3{margin:0 0 5px;font-size:1.08rem}
+.meta{font-size:.84rem;color:var(--muted);margin-bottom:9px}
+.note{font-size:.92rem;line-height:1.4;margin:8px 0 12px}
+.stars{display:flex;gap:3px;margin:8px 0 12px}
+.star{background:transparent;color:#b9adb2;padding:0;font-size:1.55rem;line-height:1}
+.star.active{color:#f0a500}
+textarea{min-height:74px;resize:vertical}
+.save-note{margin-top:8px;padding:7px 10px;font-size:.84rem}
+.day-plan h2{margin-top:0}
+.day-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.day{border-left:5px solid var(--pink);background:#fff8fb;padding:13px;border-radius:10px}
+.day h3{margin:0 0 8px}
+.day ol{margin:0;padding-left:20px;line-height:1.55}
+footer{color:var(--muted);font-size:.88rem;text-align:center;padding:24px}
+.empty{padding:35px;text-align:center;color:var(--muted);grid-column:1/-1}
+@media(max-width:800px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .controls{grid-template-columns:1fr 1fr}
+  .controls input{grid-column:1/-1}
+  .grid,.day-grid{grid-template-columns:1fr}
+}
+@media(max-width:480px){.controls{grid-template-columns:1fr}.controls input{grid-column:auto}}
+@media print{
+  header{background:white;color:black;border-bottom:2px solid #ddd}
+  .controls,.save-note,.actions{display:none!important}
+  body{background:white} .panel,.card{box-shadow:none;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Nueva York · Travel Tracker</h1>
+    <p class="subtitle">Checklist interactivo basado en los cuatro días del itinerario original, con lugares faltantes, comentarios personales y calificación de 1 a 5 estrellas. Los datos se guardan solamente en este navegador.</p>
+    <div class="stats">
+      <div class="stat"><strong id="totalCount">0</strong><span>Lugares</span></div>
+      <div class="stat"><strong id="visitedCount">0</strong><span>Visitados</span></div>
+      <div class="stat"><strong id="remainingCount">0</strong><span>Pendientes</span></div>
+      <div class="stat"><strong id="progressPct">0%</strong><span>Completado</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel">
+    <div class="controls">
+      <input id="search" type="search" placeholder="Buscar lugar, barrio o categoría…">
+      <select id="statusFilter">
+        <option value="all">Todos</option>
+        <option value="incluido">Ya incluido en el itinerario</option>
+        <option value="faltante">Lugares faltantes sugeridos</option>
+      </select>
+      <select id="visitFilter">
+        <option value="all">Visitados y pendientes</option>
+        <option value="visited">Solo visitados</option>
+        <option value="pending">Solo pendientes</option>
+      </select>
+      <select id="areaFilter"><option value="all">Todas las zonas</option></select>
+    </div>
+    <div class="summary">
+      <span>✓ Marca cada visita</span><span>★ Califica de 1 a 5</span><span>✎ Guarda comentarios</span>
+    </div>
+    <div class="legend">
+      <span class="badge incluido">Incluido en los 4 días</span>
+      <span class="badge faltante">Sugerencia para agregar</span>
+    </div>
+    <div class="actions">
+      <button class="secondary" id="exportBtn">Exportar progreso</button>
+      <button class="secondary" id="importBtn">Importar progreso</button>
+      <button class="secondary" onclick="window.print()">Imprimir / guardar PDF</button>
+      <button class="danger" id="resetBtn">Borrar progreso</button>
+      <input id="importFile" type="file" accept=".json" hidden>
+    </div>
+  </section>
+
+  <section class="panel day-plan">
+    <h2>Plan recomendado para los lugares principales que faltan</h2>
+    <div class="day-grid">
+      <article class="day"><h3>Día extra 1 · Puerto, historia y Brooklyn</h3><ol><li>Estatua de la Libertad y Ellis Island</li><li>9/11 Museum u One World Observatory</li><li>Brooklyn Heights Promenade</li><li>DUMBO y Jane’s Carousel</li></ol></article>
+      <article class="day"><h3>Día extra 2 · Museum Mile y Upper West Side</h3><ol><li>Guggenheim Museum</li><li>Roosevelt Island Tramway</li><li>American Museum of Natural History</li><li>Lincoln Center y Columbus Circle</li></ol></article>
+      <article class="day"><h3>Día extra 3 · West Side completo</h3><ol><li>Intrepid Museum</li><li>Hudson Yards / Edge</li><li>High Line completa</li><li>Chelsea Market</li><li>Little Island y Hudson River Park</li></ol></article>
+      <article class="day"><h3>Día extra 4 · Arte y clásicos de Midtown</h3><ol><li>MoMA</li><li>Carnegie Hall</li><li>Radio City Music Hall</li><li>Morgan Library & Museum</li></ol></article>
+      <article class="day"><h3>Día extra 5 · Lower East Side</h3><ol><li>Union Square</li><li>East Village</li><li>Tenement Museum</li><li>Lower East Side</li><li>Chinatown para cenar</li></ol></article>
+      <article class="day"><h3>Días extra 6–7 · Fuera del circuito central</h3><ol><li>Prospect Park, Brooklyn Museum y Botanic Garden</li><li>Coney Island</li><li>Governors Island</li><li>Harlem, Apollo Theater y The Cloisters</li></ol></article>
+    </div>
+  </section>
+
+  <section id="cards" class="grid"></section>
+</main>
+
+<footer>Plan personal de viaje · La disponibilidad, los horarios y las entradas deben verificarse antes de cada visita.</footer>
+
+<script>
+const places = [{"name": "Times Square", "area": "Midtown", "category": "Plaza / luces", "status": "incluido", "day": "Día 1", "note": "Visita de día y de noche."}, {"name": "Broadway / Theater District", "area": "Midtown", "category": "Teatro", "status": "incluido", "day": "Día 1", "note": "Recorrido exterior por los teatros."}, {"name": "Quinta Avenida", "area": "Midtown", "category": "Compras / paseo", "status": "incluido", "day": "Día 1", "note": "Desde W 47th St hacia Central Park."}, {"name": "Rockefeller Center", "area": "Midtown", "category": "Arquitectura", "status": "incluido", "day": "Día 1", "note": "Plaza, Channel Gardens y alrededores."}, {"name": "St. Patrick’s Cathedral", "area": "Midtown", "category": "Iglesia", "status": "incluido", "day": "Día 1", "note": "Frente a Rockefeller Center."}, {"name": "The St. Regis", "area": "Midtown", "category": "Hotel histórico", "status": "incluido", "day": "Día 1", "note": "Parada exterior."}, {"name": "Tiffany & Co. Landmark", "area": "Midtown", "category": "Compras / diseño", "status": "incluido", "day": "Día 1", "note": "Visita opcional al interior."}, {"name": "Louis Vuitton Fifth Avenue", "area": "Midtown", "category": "Compras / diseño", "status": "incluido", "day": "Día 1", "note": "Parada exterior o breve visita."}, {"name": "Apple Fifth Avenue", "area": "Midtown", "category": "Arquitectura / tecnología", "status": "incluido", "day": "Día 1", "note": "Cubo de vidrio junto a Central Park."}, {"name": "The Plaza Hotel", "area": "Midtown", "category": "Hotel histórico", "status": "incluido", "day": "Día 1", "note": "Exterior y Grand Army Plaza."}, {"name": "Central Park", "area": "Upper Manhattan", "category": "Parque", "status": "incluido", "day": "Día 2", "note": "Recorrido principal en bicicleta."}, {"name": "The Metropolitan Museum of Art", "area": "Upper East Side", "category": "Museo", "status": "incluido", "day": "Día 2", "note": "Reservar varias horas."}, {"name": "Upper East Side", "area": "Upper East Side", "category": "Barrio", "status": "incluido", "day": "Día 2", "note": "Paseo por calles residenciales y comercios."}, {"name": "Bryant Park", "area": "Midtown", "category": "Parque", "status": "incluido", "day": "Día 2", "note": "Descanso y café."}, {"name": "Grand Central Terminal", "area": "Midtown", "category": "Arquitectura / transporte", "status": "incluido", "day": "Días 2 y 3", "note": "Main Concourse y reloj central."}, {"name": "New York Public Library — Stephen A. Schwarzman Building", "area": "Midtown", "category": "Biblioteca", "status": "incluido", "day": "Día 2", "note": "Exterior e interior cuando esté abierto."}, {"name": "Empire State Building", "area": "Midtown", "category": "Mirador", "status": "incluido", "day": "Día 2", "note": "Subida opcional."}, {"name": "Brooklyn Bridge", "area": "Downtown / Brooklyn", "category": "Puente", "status": "incluido", "day": "Día 3", "note": "Cruzar caminando temprano."}, {"name": "DUMBO", "area": "Brooklyn", "category": "Barrio / fotos", "status": "incluido", "day": "Día 3", "note": "Washington Street y Brooklyn Bridge Park."}, {"name": "Staten Island Ferry", "area": "Downtown", "category": "Ferry / vistas", "status": "incluido", "day": "Día 3", "note": "Vistas del puerto y la Estatua de la Libertad."}, {"name": "Battery Park", "area": "Downtown", "category": "Parque", "status": "incluido", "day": "Día 3", "note": "Paseo costero."}, {"name": "Financial District / Wall Street", "area": "Downtown", "category": "Barrio histórico", "status": "incluido", "day": "Día 3", "note": "Wall Street, Charging Bull y Trinity Church."}, {"name": "9/11 Memorial", "area": "Downtown", "category": "Memorial", "status": "incluido", "day": "Día 3", "note": "La visita al museo no figura en el plan original."}, {"name": "Oculus", "area": "Downtown", "category": "Arquitectura", "status": "incluido", "day": "Día 3", "note": "Centro de transporte y espacio comercial."}, {"name": "One World Trade Center", "area": "Downtown", "category": "Arquitectura", "status": "incluido", "day": "Día 3", "note": "Exterior; observatorio no incluido."}, {"name": "SUMMIT One Vanderbilt", "area": "Midtown", "category": "Mirador", "status": "incluido", "day": "Día 3", "note": "Horario sugerido al atardecer."}, {"name": "Madison Square Garden", "area": "Midtown", "category": "Arena", "status": "incluido", "day": "Día 4", "note": "Foto exterior."}, {"name": "Vessel / Hudson Yards", "area": "West Side", "category": "Arquitectura", "status": "incluido", "day": "Día 4", "note": "Combinar con High Line."}, {"name": "High Line", "area": "West Side", "category": "Parque elevado", "status": "incluido", "day": "Día 4", "note": "Recorrido parcial hasta 23rd Street."}, {"name": "Flatiron Building", "area": "Flatiron", "category": "Arquitectura", "status": "incluido", "day": "Día 4", "note": "Foto exterior."}, {"name": "Kleinfeld Bridal", "area": "Chelsea", "category": "TV / compras", "status": "incluido", "day": "Día 4", "note": "Parada temática."}, {"name": "West Village / Greenwich Village", "area": "Downtown West", "category": "Barrio", "status": "incluido", "day": "Día 4", "note": "Calles históricas y cafés."}, {"name": "Washington Square Park", "area": "Greenwich Village", "category": "Parque", "status": "incluido", "day": "Día 4", "note": "Arco y ambiente universitario."}, {"name": "SoHo", "area": "Downtown", "category": "Barrio / arquitectura", "status": "incluido", "day": "Día 4", "note": "Cast-iron buildings, tiendas y galerías."}, {"name": "Chinatown", "area": "Downtown", "category": "Barrio / gastronomía", "status": "incluido", "day": "Día 4", "note": "Mercados y comida."}, {"name": "Tribeca", "area": "Downtown", "category": "Barrio", "status": "incluido", "day": "Día 4", "note": "Calles tranquilas y Hudson River Park."}, {"name": "Estatua de la Libertad y Ellis Island", "area": "Puerto de Nueva York", "category": "Monumento / historia", "status": "faltante", "day": "Día extra 1", "note": "El ferry de Staten Island permite verla desde lejos, pero no reemplaza la visita a Liberty y Ellis Islands."}, {"name": "9/11 Museum", "area": "Downtown", "category": "Museo / historia", "status": "faltante", "day": "Día extra 1", "note": "Complementa el Memorial; requiere tiempo y suele ser una visita intensa."}, {"name": "One World Observatory", "area": "Downtown", "category": "Mirador", "status": "faltante", "day": "Día extra 1", "note": "Alternativa o complemento a SUMMIT y Empire State."}, {"name": "Brooklyn Heights Promenade", "area": "Brooklyn", "category": "Paseo / vistas", "status": "faltante", "day": "Día extra 1", "note": "Excelente vista del skyline; combinar con DUMBO."}, {"name": "Jane’s Carousel", "area": "DUMBO", "category": "Atracción / familias", "status": "faltante", "day": "Día extra 1", "note": "Parada breve junto al East River."}, {"name": "Roosevelt Island Tramway", "area": "East Side", "category": "Teleférico / vistas", "status": "faltante", "day": "Día extra 2", "note": "Trayecto corto con vistas del East River."}, {"name": "Roosevelt Island y Four Freedoms Park", "area": "Roosevelt Island", "category": "Parque / arquitectura", "status": "faltante", "day": "Día extra 2", "note": "Paseo tranquilo y fotogénico."}, {"name": "Guggenheim Museum", "area": "Upper East Side", "category": "Museo / arquitectura", "status": "faltante", "day": "Día extra 2", "note": "Puede combinarse con Central Park y Museum Mile."}, {"name": "American Museum of Natural History", "area": "Upper West Side", "category": "Museo", "status": "faltante", "day": "Día extra 2", "note": "Muy recomendable para familias y días de lluvia."}, {"name": "Lincoln Center", "area": "Upper West Side", "category": "Cultura / arquitectura", "status": "faltante", "day": "Día extra 2", "note": "Plaza, ópera, ballet y música."}, {"name": "Columbus Circle", "area": "Upper West Side", "category": "Plaza", "status": "faltante", "day": "Día extra 2", "note": "Entrada sudoeste de Central Park."}, {"name": "Chelsea Market", "area": "Chelsea", "category": "Mercado / gastronomía", "status": "faltante", "day": "Día extra 3", "note": "Encaja naturalmente con High Line y Little Island."}, {"name": "Little Island", "area": "West Side", "category": "Parque / diseño", "status": "faltante", "day": "Día extra 3", "note": "Parque sobre el río Hudson."}, {"name": "Hudson River Park", "area": "West Side", "category": "Paseo costero", "status": "faltante", "day": "Día extra 3", "note": "Ideal para caminar entre Chelsea, Greenwich Village y Tribeca."}, {"name": "Edge at Hudson Yards", "area": "West Side", "category": "Mirador", "status": "faltante", "day": "Día extra 3", "note": "Otra opción de mirador; elegir según preferencias para evitar repetir experiencias."}, {"name": "Intrepid Museum", "area": "West Side", "category": "Museo", "status": "faltante", "day": "Día extra 3", "note": "Portaaviones, aviación y espacio."}, {"name": "Museum of Modern Art (MoMA)", "area": "Midtown", "category": "Museo de arte", "status": "faltante", "day": "Día extra 4", "note": "Colección de arte moderno y contemporáneo."}, {"name": "Radio City Music Hall", "area": "Midtown", "category": "Teatro histórico", "status": "faltante", "day": "Día extra 4", "note": "Aparece como extra, pero no está integrado al itinerario."}, {"name": "Carnegie Hall", "area": "Midtown", "category": "Música / arquitectura", "status": "faltante", "day": "Día extra 4", "note": "Parada exterior o tour según disponibilidad."}, {"name": "Morgan Library & Museum", "area": "Murray Hill", "category": "Biblioteca / museo", "status": "faltante", "day": "Día extra 4", "note": "Interior histórico y colección artística."}, {"name": "Tenement Museum", "area": "Lower East Side", "category": "Museo / inmigración", "status": "faltante", "day": "Día extra 5", "note": "Historia social de las comunidades inmigrantes."}, {"name": "Lower East Side", "area": "Downtown East", "category": "Barrio / gastronomía", "status": "faltante", "day": "Día extra 5", "note": "Combinar con Chinatown y East Village."}, {"name": "East Village", "area": "Downtown East", "category": "Barrio", "status": "faltante", "day": "Día extra 5", "note": "Cultura, restaurantes y vida urbana."}, {"name": "Union Square", "area": "Downtown / Midtown South", "category": "Plaza / mercado", "status": "faltante", "day": "Día extra 5", "note": "Buena conexión entre Flatiron, Village y East Village."}, {"name": "Coney Island", "area": "Brooklyn", "category": "Playa / paseo marítimo", "status": "faltante", "day": "Día extra 6", "note": "Conviene dedicarle medio día o un día en verano."}, {"name": "Prospect Park", "area": "Brooklyn", "category": "Parque", "status": "faltante", "day": "Día extra 6", "note": "Alternativa más local a Central Park."}, {"name": "Brooklyn Botanic Garden", "area": "Brooklyn", "category": "Jardín botánico", "status": "faltante", "day": "Día extra 6", "note": "Combinar con Prospect Park y Brooklyn Museum."}, {"name": "Brooklyn Museum", "area": "Brooklyn", "category": "Museo", "status": "faltante", "day": "Día extra 6", "note": "Amplia colección de arte y cultura."}, {"name": "Governors Island", "area": "Puerto de Nueva York", "category": "Isla / parque", "status": "faltante", "day": "Día extra 7", "note": "Vistas, bicicleta y espacios verdes; revisar temporada y horarios."}, {"name": "The Cloisters", "area": "Upper Manhattan", "category": "Museo / arquitectura", "status": "faltante", "day": "Día extra 7", "note": "Arte medieval en Fort Tryon Park."}, {"name": "Harlem y Apollo Theater", "area": "Upper Manhattan", "category": "Barrio / música", "status": "faltante", "day": "Día extra 7", "note": "Historia, arquitectura y cultura afroamericana."}];
+const KEY = "nycTravelTrackerV1";
+let state = JSON.parse(localStorage.getItem(KEY) || "{}");
+
+const cards = document.getElementById("cards");
+const search = document.getElementById("search");
+const statusFilter = document.getElementById("statusFilter");
+const visitFilter = document.getElementById("visitFilter");
+const areaFilter = document.getElementById("areaFilter");
+
+function idFor(name) {
+  return name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"");
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); updateStats(); }
+function record(id) { return state[id] || {visited:false,rating:0,comment:""}; }
+
+[...new Set(places.map(p=>p.area))].sort().forEach(area=>{
+  const o=document.createElement("option"); o.value=area; o.textContent=area; areaFilter.appendChild(o);
+});
+
+function render() {
+  const q=search.value.trim().toLowerCase();
+  const sf=statusFilter.value, vf=visitFilter.value, af=areaFilter.value;
+  const filtered=places.filter(p=>{
+    const id=idFor(p.name), r=record(id);
+    const hay=(p.name+" "+p.area+" "+p.category+" "+p.note+" "+p.day).toLowerCase().includes(q);
+    return hay && (sf==="all"||p.status===sf) && (af==="all"||p.area===af) &&
+      (vf==="all" || (vf==="visited"&&r.visited) || (vf==="pending"&&!r.visited));
+  });
+  cards.innerHTML="";
+  if(!filtered.length){ cards.innerHTML='<div class="empty">No hay lugares que coincidan con los filtros.</div>'; return; }
+  filtered.forEach(p=>{
+    const id=idFor(p.name), r=record(id);
+    const el=document.createElement("article");
+    el.className="card"+(r.visited?" visited":"");
+    el.innerHTML=`
+      <div class="card-head">
+        <input class="check" type="checkbox" ${r.visited?"checked":""} aria-label="Marcar ${p.name} como visitado">
+        <div>
+          <h3>${p.name}</h3>
+          <div class="meta">${p.area} · ${p.category} · ${p.day}</div>
+          <span class="badge ${p.status}">${p.status==="incluido"?"Incluido":"Faltante sugerido"}</span>
+        </div>
+      </div>
+      <p class="note">${p.note}</p>
+      <div class="stars" aria-label="Calificación">
+        ${[1,2,3,4,5].map(n=>`<button class="star ${n<=r.rating?"active":""}" data-rating="${n}" title="${n} estrella${n>1?"s":""}">★</button>`).join("")}
+      </div>
+      <textarea maxlength="500" placeholder="Comentarios, recuerdos, recomendaciones…">${r.comment||""}</textarea>
+      <button class="primary save-note">Guardar comentario</button>`;
+    el.querySelector(".check").addEventListener("change",e=>{
+      state[id]={...record(id),visited:e.target.checked}; save(); render();
+    });
+    el.querySelectorAll(".star").forEach(btn=>btn.addEventListener("click",()=>{
+      const n=Number(btn.dataset.rating);
+      state[id]={...record(id),rating:record(id).rating===n?0:n}; save(); render();
+    }));
+    el.querySelector(".save-note").addEventListener("click",()=>{
+      state[id]={...record(id),comment:el.querySelector("textarea").value.trim()}; save();
+      const b=el.querySelector(".save-note"); b.textContent="Guardado ✓"; setTimeout(()=>b.textContent="Guardar comentario",900);
+    });
+    cards.appendChild(el);
+  });
+}
+
+function updateStats(){
+  const visited=places.filter(p=>record(idFor(p.name)).visited).length;
+  document.getElementById("totalCount").textContent=places.length;
+  document.getElementById("visitedCount").textContent=visited;
+  document.getElementById("remainingCount").textContent=places.length-visited;
+  document.getElementById("progressPct").textContent=Math.round(visited/places.length*100)+"%";
+}
+
+[search,statusFilter,visitFilter,areaFilter].forEach(x=>x.addEventListener("input",render));
+
+document.getElementById("exportBtn").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),state},null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="progreso-nueva-york.json"; a.click(); URL.revokeObjectURL(a.href);
+});
+document.getElementById("importBtn").addEventListener("click",()=>document.getElementById("importFile").click());
+document.getElementById("importFile").addEventListener("change",async e=>{
+  try {
+    const obj=JSON.parse(await e.target.files[0].text());
+    state=obj.state||obj; save(); render(); alert("Progreso importado correctamente.");
+  } catch(err) { alert("El archivo no es válido."); }
+});
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  if(confirm("¿Borrar todas las visitas, estrellas y comentarios guardados?")){state={};save();render();}
+});
+updateStats(); render();
+</script>
+</body>
+</html>
